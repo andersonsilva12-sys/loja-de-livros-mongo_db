@@ -1,27 +1,37 @@
 from flask_wtf import FlaskForm
 from wtforms import (
-    StringField, IntegerField, SelectMultipleField, RadioField,
+    StringField, IntegerField, DecimalField, SelectMultipleField, RadioField,
     BooleanField, SubmitField, PasswordField, TextAreaField, DateField
 )
 from wtforms.widgets import ListWidget, CheckboxInput
-from wtforms.validators import DataRequired, Email, Length, Optional
+from wtforms.validators import DataRequired, Email, Length, Optional, ValidationError
+
+
+def bcrypt_password_length(form, field):
+    if len(field.data.encode('utf-8')) > 72:
+        raise ValidationError('A senha deve ter no máximo 72 bytes em UTF-8.')
 
 class LoginForm(FlaskForm):
     email = StringField('E-mail', validators=[DataRequired(), Email()])
-    senha = PasswordField('Senha', validators=[DataRequired(), Length(min=6)])
+    senha = PasswordField('Senha', validators=[DataRequired(), Length(min=6), bcrypt_password_length])
     lembrar = BooleanField('Lembrar de mim')
     submit = SubmitField('Entrar')
 
 class CadastroForm(FlaskForm):
     nome = StringField('Nome', validators=[DataRequired(), Length(min=2, max=100)])
     email = StringField('E-mail', validators=[DataRequired(), Email()])
-    senha = PasswordField('Senha', validators=[DataRequired(), Length(min=6)])
+    senha = PasswordField('Senha', validators=[DataRequired(), Length(min=6), bcrypt_password_length])
     confirmar_senha = PasswordField('Confirmar Senha', validators=[DataRequired()])
     submit = SubmitField('Cadastrar')
 
 class RecoveryPasswordForm(FlaskForm):
     email = StringField('E-mail', validators=[DataRequired(), Email()])
     submit = SubmitField('Enviar link de recuperação')
+
+class RedefinirSenhaForm(FlaskForm):
+    senha = PasswordField('Nova senha', validators=[DataRequired(), Length(min=6), bcrypt_password_length])
+    confirmar_senha = PasswordField('Confirmar nova senha', validators=[DataRequired()])
+    submit = SubmitField('Redefinir senha')
     
 class ContatoForm(FlaskForm):
     nome = StringField('Nome', validators=[DataRequired(), Length(min=2, max=100)])
@@ -38,8 +48,8 @@ class BuscaForm(FlaskForm):
     nome = StringField('Nome do Livro', validators=[Optional()])
     
     # GREATER/LESS - Preço
-    preco_min = IntegerField('Preço Mínimo', validators=[Optional()])
-    preco_max = IntegerField('Preço Máximo', validators=[Optional()])
+    preco_min = DecimalField('Preço Mínimo', places=2, validators=[Optional()])
+    preco_max = DecimalField('Preço Máximo', places=2, validators=[Optional()])
     
     # IN/NIN - Categorias
     categorias = SelectMultipleField('Categorias',
@@ -62,16 +72,8 @@ class BuscaForm(FlaskForm):
     # EXISTS - Mais recente edição
     mais_recente = BooleanField('Apenas edições mais recentes', validators=[Optional()])
     
-    # ALL - Tags (usando MultiCheckboxField)
-    tags = MultiCheckboxField('Tags',
-        choices=[
-            ('romance', 'Romance'),
-            ('literatura brasileira', 'Literatura Brasileira'),
-            ('século XIX', 'Século XIX'),
-            ('ficção', 'Ficção'),
-            ('clássico', 'Clássico')
-        ],
-        validators=[Optional()])
+    tags_include = MultiCheckboxField('Incluir tags', choices=[], validators=[Optional()])
+    tags_exclude = MultiCheckboxField('Excluir tags', choices=[], validators=[Optional()])
     
     # SIZE - Número de autores
     num_autores = RadioField('Número de autores',

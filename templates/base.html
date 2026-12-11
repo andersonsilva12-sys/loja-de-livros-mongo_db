@@ -28,7 +28,10 @@
                 <a href="{{ url_for('ver_carrinho') }}" class="hover:text-orange-200">Carrinho</a>
                 {% if session.get('user_id') %}
                     <a href="{{ url_for('minha_conta') }}" class="hover:text-orange-200">Minha Conta</a>
-                    <a href="{{ url_for('logout') }}" class="hover:text-orange-200">Sair</a>
+                    <form method="POST" action="{{ url_for('logout') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="hover:text-orange-200">Sair</button>
+                    </form>
                 {% else %}
                     <a href="{{ url_for('login') }}" class="hover:text-orange-200">Entrar</a>
                 {% endif %}

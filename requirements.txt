@@ -1,8 +1,8 @@
-Flask
-pymongo
-python-dotenv
-bcrypt
-flask-wtf
-email-validator
-Pillow
-dnspython
+Flask>=2.3,<3.1
+pymongo>=4.8,<4.10
+python-dotenv>=1.0,<2
+bcrypt>=4.2,<5
+Flask-WTF>=1.2,<2
+email-validator>=2.2,<3
+Pillow>=10,<11
+dnspython>=2.6,<3

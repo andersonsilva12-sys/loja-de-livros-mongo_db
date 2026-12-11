@@ -9,8 +9,6 @@
     <aside class="w-full md:w-80 flex-shrink-0">
         <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 sticky top-8">
             <form method="GET" class="space-y-6" id="catalog-filters">
-                {{ form.hidden_tag() }}
-
                 <!-- Buscar por nome -->
                 <div>
                     <label class="block font-semibold text-gray-800 dark:text-gray-100 mb-1">Buscar por nome</label>
@@ -20,7 +18,7 @@
                 <!-- Edições recentes -->
                 <div>
                     <label class="flex items-center gap-2">
-                        {{ form.mais_recente(class="accent-orange-600") }}
+                        <input type="checkbox" name="mais_recente" value="on" class="accent-orange-600" {% if request.args.get('mais_recente') %}checked{% endif %}>
                         <span class="font-semibold text-gray-800 dark:text-gray-100">Apenas edições mais recentes</span>
                     </label>
                 </div>
@@ -39,8 +37,8 @@
                         <!-- Barra destacada entre os controles -->
                         <div id="price-range-selected" class="absolute h-2 bg-orange-500 rounded-full top-4"></div>
                         <!-- Controles (mínimo e máximo) -->
-                        <input type="range" min="0" max="500" value="{{ request.args.get('preco_min', '0') }}" step="1" id="price-min" name="preco_min" class="absolute w-full h-2 top-4 appearance-none bg-transparent pointer-events-none z-10">
-                        <input type="range" min="0" max="500" value="{{ request.args.get('preco_max', '500') }}" step="1" id="price-max" name="preco_max" class="absolute w-full h-2 top-4 appearance-none bg-transparent pointer-events-none z-10">
+                        <input type="range" min="0" max="500" value="{{ request.args.get('preco_min', '0') }}" step="0.01" id="price-min" name="preco_min" class="absolute w-full h-2 top-4 appearance-none bg-transparent pointer-events-none z-10">
+                        <input type="range" min="0" max="500" value="{{ request.args.get('preco_max', '500') }}" step="0.01" id="price-max" name="preco_max" class="absolute w-full h-2 top-4 appearance-none bg-transparent pointer-events-none z-10">
                     </div>
                 </div>
 
@@ -48,13 +46,17 @@
                 <!-- Categorias estilo tags (como SteamDB) -->
                 <div>
                     <label class="block font-semibold text-gray-800 dark:text-gray-100 mb-1">Categorias</label>
+                    <div class="flex gap-4 mb-2 text-sm">
+                        <label><input type="radio" name="categoria_tipo" value="incluir" {% if categoria_tipo != 'excluir' %}checked{% endif %}> Incluir</label>
+                        <label><input type="radio" name="categoria_tipo" value="excluir" {% if categoria_tipo == 'excluir' %}checked{% endif %}> Excluir</label>
+                    </div>
                     <div class="flex flex-wrap gap-2">
                         {% for value, label in form.categorias.choices %}
                             <label class="flex items-center cursor-pointer">
-                                {{ form.categorias(value=value, class="hidden") }}
+                                <input type="checkbox" name="categorias" value="{{ value }}" class="hidden" {% if value in request.args.getlist('categorias') %}checked{% endif %}>
                                 <span class="px-3 py-1 rounded-full border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-100 text-sm transition
                                     tag-category
-                                    {% if value in form.categorias.data %} ring-2 ring-orange-500 bg-orange-100 dark:bg-orange-800 text-orange-700 dark:text-orange-200 border-orange-400 dark:border-orange-600 {% endif %}">
+                                    {% if value in request.args.getlist('categorias') %} ring-2 ring-orange-500 bg-orange-100 dark:bg-orange-800 text-orange-700 dark:text-orange-200 border-orange-400 dark:border-orange-600 {% endif %}">
                                     {{ label }}
                                 </span>
                             </label>
@@ -66,13 +68,10 @@
                 <div class="mb-4">
                     <label class="block font-semibold text-gray-800 dark:text-gray-100 mb-2">Filtrar por tags</label>
                     <div class="max-h-72 overflow-y-auto flex flex-col gap-1 bg-gray-100 dark:bg-gray-800 rounded-md p-2 shadow-inner">
-                        {% set tags = [
-                        'Romance', 'Ficção', 'Aventura', 'Biografia', 'Clássico', 'Drama', 'Fantasia', 'História', 'Mistério', 'Poesia', 'Suspense', 'Terror', 'Infantil', 'HQ', 'Literatura Brasileira', 'Século XIX'
-                        ] %}
                         {% for tag in tags %}
                         <div class="flex items-center justify-between px-2 py-1 rounded transition tag-row" data-tag="{{ tag }}">
                         <label class="flex items-center">
-                            <input type="checkbox" class="tag-include sr-only" id="tag-include-{{ loop.index }}" name="tags_include" value="{{ tag }}">
+                            <input type="checkbox" class="tag-include sr-only" id="tag-include-{{ loop.index }}" name="tags_include" value="{{ tag }}" {% if tag in tags_include %}checked{% endif %}>
                             <span class="inline-flex items-center justify-center w-4 h-4 mr-2 border rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition">
                             <svg class="w-3 h-3 text-green-600 hidden include-icon" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/>
@@ -81,7 +80,7 @@
                         </label>
                         <span class="flex-1 mx-2 select-none text-gray-800 dark:text-gray-100 text-sm">{{ tag }}</span>
                         <label class="flex items-center">
-                            <input type="checkbox" class="tag-exclude sr-only" id="tag-exclude-{{ loop.index }}" name="tags_exclude" value="{{ tag }}">
+                            <input type="checkbox" class="tag-exclude sr-only" id="tag-exclude-{{ loop.index }}" name="tags_exclude" value="{{ tag }}" {% if tag in tags_exclude %}checked{% endif %}>
                             <span class="inline-flex items-center justify-center w-4 h-4 ml-2 border rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition">
                             <svg class="w-3 h-3 text-red-600 hidden exclude-icon" viewBox="0 0 20 20" fill="currentColor">
                                 <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/>
@@ -101,9 +100,9 @@
                     <label class="block font-semibold text-gray-800 dark:text-gray-100 mb-1">Número de autores</label>
                     <div class="flex flex-col gap-1">
                         <ul class="accent-orange-600" id="num_autores" value="1">
-                            <li><input id="num_autores-0" name="num_autores" type="radio" value="1"> <label for="num_autores-0">1 autor</label></li>
-                            <li><input id="num_autores-1" name="num_autores" type="radio" value="2"> <label for="num_autores-1">2 autores</label></li>
-                            <li><input id="num_autores-2" name="num_autores" type="radio" value="3"> <label for="num_autores-2">3+ autores</label></li>
+                            <li><input id="num_autores-0" name="num_autores" type="radio" value="1" {% if num_autores == '1' %}checked{% endif %}> <label for="num_autores-0">1 autor</label></li>
+                            <li><input id="num_autores-1" name="num_autores" type="radio" value="2" {% if num_autores == '2' %}checked{% endif %}> <label for="num_autores-1">2 autores</label></li>
+                            <li><input id="num_autores-2" name="num_autores" type="radio" value="3" {% if num_autores == '3' %}checked{% endif %}> <label for="num_autores-2">3+ autores</label></li>
                         </ul>
                     </div>
                 </div>
@@ -154,15 +153,15 @@
             <div class="flex justify-center mt-8 mb-4">
                 <div class="flex gap-2">
                     {% if pagina > 1 %}
-                        <a href="{{ url_for('buscar', pagina=pagina-1) }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-orange-400 dark:hover:bg-orange-700 transition-colors">Anterior</a>
+                        <a href="{{ url_for('buscar', pagina=pagina-1, **query_args) }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-orange-400 dark:hover:bg-orange-700 transition-colors">Anterior</a>
                     {% endif %}
                     {% for p in range(1, total_paginas+1) %}
-                        <a href="{{ url_for('buscar', pagina=p) }}" class="px-4 py-2 rounded-lg {% if p == pagina %}bg-orange-600 text-white{% else %}bg-gray-200 dark:bg-gray-700 hover:bg-orange-400 dark:hover:bg-orange-700{% endif %} transition-colors">
+                        <a href="{{ url_for('buscar', pagina=p, **query_args) }}" class="px-4 py-2 rounded-lg {% if p == pagina %}bg-orange-600 text-white{% else %}bg-gray-200 dark:bg-gray-700 hover:bg-orange-400 dark:hover:bg-orange-700{% endif %} transition-colors">
                             {{ p }}
                         </a>
                     {% endfor %}
                     {% if pagina < total_paginas %}
-                        <a href="{{ url_for('buscar', pagina=pagina+1) }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-orange-400 dark:hover:bg-orange-700 transition-colors">Próxima</a>
+                        <a href="{{ url_for('buscar', pagina=pagina+1, **query_args) }}" class="px-4 py-2 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-orange-400 dark:hover:bg-orange-700 transition-colors">Próxima</a>
                     {% endif %}
                 </div>
             </div>

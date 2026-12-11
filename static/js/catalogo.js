@@ -1,25 +1,15 @@
 document.addEventListener('DOMContentLoaded', function() {
-    // Seleção dinâmica de tags de categoria (feedback visual ao clicar)
     document.querySelectorAll('.tag-category').forEach(tag => {
-        tag.addEventListener('click', function() {
-            const input = this.parentElement.querySelector('input[type="checkbox"]');
-            input.checked = !input.checked;
-            this.classList.toggle('ring-2');
-            this.classList.toggle('ring-orange-500');
-            this.classList.toggle('bg-orange-100');
-            this.classList.toggle('dark:bg-orange-800');
-            this.classList.toggle('text-orange-700');
-            this.classList.toggle('dark:text-orange-200');
-            this.classList.toggle('border-orange-400');
-            this.classList.toggle('dark:border-orange-600');
-        });
-    });
-
-    // Redirecionamento ao clicar no card do livro
-    document.querySelectorAll('[data-id]').forEach(card => {
-        card.addEventListener('click', function() {
-            const id = this.getAttribute('data-id');
-            if (id) window.location.href = '/livro/' + id;
+        const input = tag.parentElement.querySelector('input[type="checkbox"]');
+        input.addEventListener('change', function() {
+            tag.classList.toggle('ring-2', input.checked);
+            tag.classList.toggle('ring-orange-500', input.checked);
+            tag.classList.toggle('bg-orange-100', input.checked);
+            tag.classList.toggle('dark:bg-orange-800', input.checked);
+            tag.classList.toggle('text-orange-700', input.checked);
+            tag.classList.toggle('dark:text-orange-200', input.checked);
+            tag.classList.toggle('border-orange-400', input.checked);
+            tag.classList.toggle('dark:border-orange-600', input.checked);
         });
     });
 
@@ -98,11 +88,4 @@ document.addEventListener('DOMContentLoaded', function() {
         updateSelection();
     });
 
-    // Clique no card do livro (mantém do seu catálogo)
-    document.querySelectorAll('[data-id]').forEach(card => {
-        card.addEventListener('click', function() {
-            const id = this.getAttribute('data-id');
-            if (id) window.location.href = '/livro/' + id;
-        });
-    });
 });

@@ -1,10 +1,11 @@
 from pathlib import Path
 import argparse
+from typing import Optional, Tuple
 
 from PIL import Image, ImageOps
 
 
-def redimensionar_imagens(input_dir: Path, largura: int, altura: int, output_dir: Path | None, sobrescrever: bool) -> tuple[int, int, int]:
+def redimensionar_imagens(input_dir: Path, largura: int, altura: int, output_dir: Optional[Path], sobrescrever: bool) -> Tuple[int, int, int]:
     suportadas = {".png", ".jpg", ".jpeg", ".webp"}
     processadas = 0
     ignoradas = 0

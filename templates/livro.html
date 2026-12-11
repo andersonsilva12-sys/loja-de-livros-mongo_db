@@ -51,6 +51,7 @@
                     <p>{{ livro.descricao }}</p>
                 </div>
                 <form method="POST" action="{{ url_for('adicionar_carrinho', id_livro=livro._id) }}" class="mt-8 flex items-center gap-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <label for="quantidade" class="font-semibold">Quantidade:</label>
                     <input id="quantidade" name="quantidade" type="number" min="1" max="{{ livro.estoque or 1 }}" value="1" class="w-20 px-3 py-2 border rounded text-gray-900">
                     <button type="submit" class="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-bold transition-colors duration-200">

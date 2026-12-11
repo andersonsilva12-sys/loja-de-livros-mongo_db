@@ -4,11 +4,11 @@ document.addEventListener('DOMContentLoaded', function () {
     const priceMinDisplay = document.getElementById('price-min-display');
     const priceMaxDisplay = document.getElementById('price-max-display');
     const priceRangeSelected = document.getElementById('price-range-selected');
-    const minGap = 10; // Distância mínima entre os controles
+    const minGap = 10;
 
     function updateSlider() {
-        let minVal = parseInt(priceMin.value);
-        let maxVal = parseInt(priceMax.value);
+        let minVal = parseFloat(priceMin.value);
+        let maxVal = parseFloat(priceMax.value);
 
         if (maxVal - minVal < minGap) {
             if (priceMin === document.activeElement) {
@@ -20,8 +20,8 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         }
 
-        priceMinDisplay.textContent = 'R$ ' + minVal;
-        priceMaxDisplay.textContent = 'R$ ' + maxVal;
+        priceMinDisplay.textContent = 'R$ ' + minVal.toFixed(2).replace('.', ',');
+        priceMaxDisplay.textContent = 'R$ ' + maxVal.toFixed(2).replace('.', ',');
 
         // Atualiza a barra destacada
         priceRangeSelected.style.left = (minVal / priceMin.max * 100) + '%';

@@ -16,7 +16,7 @@ MONGO_URI = os.getenv("MONGO_URI")
 
 
 def main():
-    if not MONGO_URI or "<usuario>" in MONGO_URI:
+    if not MONGO_URI or "<" in MONGO_URI or ">" in MONGO_URI:
         print("Erro: configure MONGO_URI no arquivo .env.")
         return 1
     client = None
@@ -28,14 +28,14 @@ def main():
         for nome in client.list_database_names():
             print(f"- {nome}")
         return 0
-    except OperationFailure as exc:
-        print(f"Erro de autenticacao ou permissao no MongoDB: {exc}")
-    except ConfigurationError as exc:
-        print(f"Erro de configuracao da URI: {exc}")
-    except ConnectionFailure as exc:
-        print(f"Erro de conexao com o MongoDB Atlas: {exc}")
+    except OperationFailure:
+        print("Erro de autenticacao ou permissao no MongoDB.")
+    except ConfigurationError:
+        print("Erro de configuracao da URI MongoDB.")
+    except ConnectionFailure:
+        print("Erro de conexao com o MongoDB Atlas.")
     except Exception as exc:
-        print(f"Erro inesperado ao conectar ao MongoDB: {exc}")
+        print(f"Erro inesperado ao conectar ao MongoDB ({type(exc).__name__}).")
     finally:
         if client is not None:
             client.close()

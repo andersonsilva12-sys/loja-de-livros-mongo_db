@@ -23,15 +23,16 @@ def parse_date(date_str):
 
 
 def main():
-    if not MONGO_URI or "<usuario>" in MONGO_URI:
+    if not MONGO_URI or "<" in MONGO_URI or ">" in MONGO_URI:
         print("Erro: configure MONGO_URI no arquivo .env.")
         return 1
     json_path = Path(__file__).resolve().parent / "livros.json"
     with json_path.open("r", encoding="utf-8") as file:
         livros = json.load(file)
 
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
+    client = None
     try:
+        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
         client.admin.command("ping")
         collection = client.livraria.livros
         inseridos = atualizados = 0
@@ -64,10 +65,11 @@ def main():
         print(f"Banco populado sem apagar dados existentes: {inseridos} inseridos, {atualizados} atualizados.")
         return 0
     except Exception as exc:
-        print(f"Erro ao popular o banco: {exc}")
+        print(f"Erro ao popular o banco ({type(exc).__name__}).")
         return 1
     finally:
-        client.close()
+        if client is not None:
+            client.close()
 
 
 if __name__ == "__main__":

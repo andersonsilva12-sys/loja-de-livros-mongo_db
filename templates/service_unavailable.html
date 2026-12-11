@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Serviço indisponível - Livraria Online{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-16 text-center">
+    <h1 class="text-3xl font-bold text-orange-600 dark:text-orange-400">Serviço temporariamente indisponível</h1>
+    <p class="mt-4">Não foi possível acessar o banco de dados. Verifique a configuração do MongoDB e tente novamente.</p>
+    <a href="{{ url_for('index') }}" class="inline-block mt-6 px-5 py-3 bg-orange-600 text-white rounded-lg">Voltar ao início</a>
+</div>
+{% endblock %}
