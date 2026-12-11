@@ -1,20 +1,46 @@
 import os
+import sys
+from pathlib import Path
+
 from dotenv import load_dotenv
-import pymongo
+from pymongo import MongoClient
+from pymongo.errors import (
+    ConfigurationError,
+    ConnectionFailure,
+    OperationFailure,
+)
 
-# Carrega as variáveis de ambiente do .env
-load_dotenv()
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
+MONGO_URI = os.getenv("MONGO_URI")
 
-# Obtém a URI do MongoDB Atlas do .env
-MONGO_URI = os.getenv('MONGO_URI')
 
-# Tenta conectar ao MongoDB Atlas
-try:
-    client = pymongo.MongoClient(MONGO_URI)
-    # Testa a conexão listando os nomes dos bancos de dados disponíveis
-    print("Conectado ao MongoDB Atlas com sucesso!")
-    print("Bancos de dados disponíveis:", client.list_database_names())
-    # Fecha a conexão
-    client.close()
-except Exception as e:
-    print(f"Erro ao conectar ao MongoDB Atlas: {e}")
+def main():
+    if not MONGO_URI or "<usuario>" in MONGO_URI:
+        print("Erro: configure MONGO_URI no arquivo .env.")
+        return 1
+    client = None
+    try:
+        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
+        client.admin.command("ping")
+        print("Conectado ao MongoDB Atlas com sucesso!")
+        print("Bancos de dados disponíveis:")
+        for nome in client.list_database_names():
+            print(f"- {nome}")
+        return 0
+    except OperationFailure as exc:
+        print(f"Erro de autenticacao ou permissao no MongoDB: {exc}")
+    except ConfigurationError as exc:
+        print(f"Erro de configuracao da URI: {exc}")
+    except ConnectionFailure as exc:
+        print(f"Erro de conexao com o MongoDB Atlas: {exc}")
+    except Exception as exc:
+        print(f"Erro inesperado ao conectar ao MongoDB: {exc}")
+    finally:
+        if client is not None:
+            client.close()
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

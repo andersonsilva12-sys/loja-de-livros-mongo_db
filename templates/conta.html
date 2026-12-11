@@ -35,7 +35,7 @@
                         </div>
                         <div class="mb-4">
                             <span class="font-semibold">Total:</span>
-                            <span class="text-orange-600 dark:text-orange-400">R$ {{ pedido.total }}</span>
+                            <span class="text-orange-600 dark:text-orange-400">R$ {{ formatar_preco(pedido.total) }}</span>
                         </div>
                         <div class="mb-2">
                             <span class="font-semibold">Livros:</span>
@@ -43,7 +43,7 @@
                                 {% for item in pedido.livros %}
                                     <li class="flex items-center gap-2">
                                         <span class="text-sm">{{ item.titulo }}</span>
-                                        <span class="text-sm text-gray-600 dark:text-gray-400">({{ item.quantidade }} x R$ {{ item.preco }})</span>
+                                        <span class="text-sm text-gray-600 dark:text-gray-400">({{ item.quantidade }} x R$ {{ formatar_preco(item.preco) }})</span>
                                     </li>
                                 {% endfor %}
                             </ul>

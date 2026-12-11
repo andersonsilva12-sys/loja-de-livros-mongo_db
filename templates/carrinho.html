@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Carrinho - Livraria Online{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6 text-orange-600 dark:text-orange-400">Meu Carrinho</h1>
+        {% if itens %}
+            <div class="space-y-4">
+                {% for item in itens %}
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+                    <div>
+                        <h2 class="font-bold">{{ item.livro.titulo }}</h2>
+                        <p class="text-sm">Quantidade: {{ item.quantidade }}</p>
+                        <p class="text-orange-600 font-bold">Subtotal: R$ {{ formatar_preco(item.subtotal) }}</p>
+                    </div>
+                    <form method="POST" action="{{ url_for('remover_carrinho', id_livro=item.livro._id) }}">
+                        <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg">Remover</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="mt-6 flex flex-col sm:flex-row items-end sm:items-center justify-between gap-4">
+                <p class="text-xl font-bold">Total: R$ {{ formatar_preco(total) }}</p>
+                <form method="POST" action="{{ url_for('finalizar_pedido') }}">
+                    <button type="submit" class="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-bold">
+                        Finalizar Pedido
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <p class="text-center text-gray-600 dark:text-gray-400">Seu carrinho está vazio.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

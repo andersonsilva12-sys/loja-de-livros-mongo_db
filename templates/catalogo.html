@@ -137,7 +137,7 @@
                     <div class="p-4 flex flex-col gap-2">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-0 truncate">{{ livro.titulo }}</h2>
                         <div class="text-orange-700 dark:text-orange-300 text-sm mb-1 truncate">{{ livro.autores | join(', ') }}</div>
-                        <div class="text-orange-600 dark:text-orange-400 font-bold text-lg mb-2">R$ {{ livro.preco.to_decimal() if livro.preco else '---' }}</div>
+                        <div class="text-orange-600 dark:text-orange-400 font-bold text-lg mb-2">R$ {{ formatar_preco(livro.preco) if livro.preco else '---' }}</div>
                         <div class="flex flex-wrap gap-2 mt-auto">
                             {% for tag in livro.tags %}
                                 <span class="bg-orange-200 dark:bg-orange-800 text-orange-800 dark:text-orange-200 rounded-full px-3 py-1 text-xs font-semibold">{{ tag }}</span>

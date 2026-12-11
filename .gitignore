@@ -128,7 +128,9 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-#.env #remoção por fins didáticos
+.env
+.env.*
+!.env.example
 .venv
 env/
 venv/

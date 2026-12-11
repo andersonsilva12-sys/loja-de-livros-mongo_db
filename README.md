@@ -1,207 +1,73 @@
-Loja de Livros — Orientações para Alunos
-=====================================
+# Loja de Livros com Flask e MongoDB
 
-Visão geral
------------
+Aplicacao web de livraria com catalogo paginado, filtros, cadastro e login com senha criptografada, carrinho de compras, pedidos e historico do usuario.
 
-Este repositório é uma atividade prática para o curso Superior de Sistemas para Internet.
-Os alunos devem:
-- Criar um cluster no MongoDB Atlas.
-- Configurar a variável de ambiente `MONGO_URI` em `.env`.
-- Testar a conexão com `banco/teste_conexao.py`.
-- Popular o banco com `banco/popula_banco.py`.
-- Rodar a aplicação Flask (`app.py`).
-- Implementar os métodos marcados com `pass` em `models.py` para que as páginas funcionem corretamente.
+## Tecnologias
 
-Pré-requisitos
---------------
+- Python 3.8+
+- Flask e Flask-WTF
+- PyMongo e MongoDB Atlas
+- python-dotenv
+- bcrypt
+- Tailwind CSS
 
-- Python 3.8+ instalado
-- Conta no MongoDB Atlas (gratuita serve para a atividade)
-- Recomenda-se criar um ambiente virtual
+## Estrutura
 
-Instalação local
-----------------
+- `app.py`: ponto de entrada da aplicacao
+- `routes.py`: rotas, sessoes e carrinho
+- `models.py`: modelos e operacoes MongoDB
+- `forms.py`: formularios WTForms
+- `templates/`: paginas HTML
+- `static/`: CSS, JavaScript e imagens
+- `banco/livros.json`: dados de exemplo
+- `banco/popula_banco.py`: carga idempotente dos livros
+- `banco/teste_conexao.py`: diagnostico da conexao
 
-1. Criar e ativar um ambiente virtual (Windows):
+## Instalacao no Windows
 
 ```powershell
 python -m venv venv
-venv\Scripts\activate
+venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -r requirements.txt
 ```
 
-Em Unix/macOS:
+Linux/macOS:
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-2. Instalar dependências:
+## Configuracao do MongoDB Atlas
 
-```bash
-pip install -r requirements.txt
+1. Crie uma conta e um cluster no MongoDB Atlas.
+2. Em Database Access, crie um usuario com senha.
+3. Em Network Access, autorize o IP usado pela maquina.
+4. Use Connect > Drivers para copiar a connection string.
+5. Copie `.env.example` para `.env` e configure:
+
+```dotenv
+MONGO_URI=mongodb+srv://USUARIO:SENHA@CLUSTER.mongodb.net/livraria?retryWrites=true&w=majority
+SECRET_KEY=uma_chave_aleatoria_longa
 ```
 
-Configurar o MongoDB Atlas
---------------------------
+Nunca coloque senha real ou a URI com credenciais no repositorio. O arquivo `.env` esta protegido pelo `.gitignore`.
 
-1. Acesse https://www.mongodb.com/atlas e crie uma conta.
-2. Crie um cluster grátis (Shared Cluster).
-3. Em "Database Access" crie um usuário (username + password).
-4. Em "Network Access" permita o acesso do seu IP (ou use 0.0.0.0/0 para liberação total em laboratório).
-5. Em "Clusters" clique em "Connect" → "Connect your application" → selecione driver Python e copie a connection string.
+## Testar e popular
 
-Exemplo de connection string (template):
-
-```
-mongodb+srv://<usuario>:<senha>@<cluster>.mongodb.net/<nome_do_banco>?retryWrites=true&w=majority
-```
-
-Editar o arquivo `.env`
------------------------
-
-No arquivo `.env` (na raiz do projeto) substitua pelos seus valores:
-
-- `MONGO_URI`: a connection string do Atlas (substitua `<usuario>`, `<senha>`, `<cluster>` e `<nome_do_banco>`).
-- `SECRET_KEY`: uma string aleatória para o Flask.
-
-O repositório já contém um `.env` de exemplo com placeholders.
-
-Testar conexão com o Atlas
--------------------------
-
-Execute:
-
-```bash
+```powershell
 python banco/teste_conexao.py
-```
-
-Se der certo, verá uma mensagem de sucesso e a lista de bancos de dados disponíveis.
-
-Popular o banco com dados de exemplo
------------------------------------
-
-Para carregar os livros de exemplo no Atlas execute:
-
-```bash
 python banco/popula_banco.py
 ```
 
-Isso irá inserir documentos na coleção `livros` do banco `livraria`.
+Os scripts usam o banco `livraria`. A populacao nao apaga documentos: atualiza ou insere livros pelo campo `isbn`.
 
-Rodar a aplicação
------------------
+## Executar
 
-```bash
+```powershell
 python app.py
 ```
 
-Acesse http://127.0.0.1:5000 no navegador.
-
-Implementação em `models.py`
----------------------------
-
-O arquivo `models.py` contém classes com métodos marcados com `pass` que vocês devem implementar.
-Os métodos principais são (arquivo: [models.py](models.py)):
-
-- `Livro.salvar()`
-- `Livro.buscar_por_id(id_livro)`
-- `Livro.buscar_todos()`
-- `Livro.buscar_livros(filtros=None, pagina=1, por_pagina=12)`
-- `Livro.categorias_disponiveis()`
-- `Livro.tags_disponiveis()`
-- `Usuario.salvar()`
-- `Usuario.buscar_por_email(email)`
-- `Usuario.buscar_por_id(id_usuario)`
-- `Pedido.salvar()`
-- `Pedido.buscar_por_usuario(id_usuario)`
-- `Pedido.buscar_por_id(id_pedido)`
-
-Dicas e exemplos de implementação
----------------------------------
-
-1) Conversão de IDs
-
-Quando métodos recebem IDs vindos de templates, APIs ou sessions, converta para `ObjectId` de forma robusta. Exemplo genérico para um sistema com `Produto`:
-
-```python
-from bson.objectid import ObjectId
-
-def _to_objectid(id_entrada):
-    try:
-        return ObjectId(id_entrada) if not isinstance(id_entrada, ObjectId) else id_entrada
-    except Exception:
-        return None
-
-# Uso em Produto.buscar_por_id
-oid = _to_objectid(id_entrada)
-if oid is None:
-    return None
-```
-
-2) Campos numéricos e `Decimal128`
-
-Em aplicações que armazenam preços ou valores monetários, use `Decimal128` para evitar erros de ponto flutuante. Exemplo genérico para um campo `preco` em `Produto`:
-
-```python
-from bson.decimal128 import Decimal128
-from decimal import Decimal
-
-def _to_decimal128(valor):
-    return Decimal128(Decimal(str(valor)))
-
-doc = {'nome': produto.nome, 'preco': _to_decimal128(produto.preco)}
-```
-
-3) Exemplo de busca paginada (genérico)
-
-Uma função de listagem paginada para qualquer coleção (`produtos`, `items`, etc.):
-
-```python
-def buscar_paginado(col, filtros=None, pagina=1, por_pagina=20):
-    filtros = filtros or {}
-    pagina = max(int(pagina), 1)
-    por_pagina = int(por_pagina)
-    skip = (pagina - 1) * por_pagina
-
-    total = col.count_documents(filtros)
-    cursor = col.find(filtros).skip(skip).limit(por_pagina)
-    return (list(cursor), total)
-```
-
-4) Exemplo de salvar usuário com hash de senha (genérico)
-
-Armazene senhas apenas em forma de hash. Exemplo para um modelo `Cliente`:
-
-```python
-import bcrypt
-
-def salvar_cliente(cliente, colecao_clientes):
-    hashed = bcrypt.hashpw(cliente.senha.encode('utf-8'), bcrypt.gensalt()).decode('utf-8')
-    doc = {'nome': cliente.nome, 'email': cliente.email, 'senha': hashed}
-    res = colecao_clientes.insert_one(doc)
-    return res.inserted_id
-```
-
-5) Exemplo de busca de recursos relacionados (genérico)
-
-Buscar documentos relacionados por referência (ex.: `Pedido` por `cliente_id`):
-
-```python
-def buscar_pedidos_por_cliente(colecao_pedidos, id_cliente):
-    try:
-        oid = ObjectId(id_cliente) if not isinstance(id_cliente, ObjectId) else id_cliente
-    except Exception:
-        return []
-    return list(colecao_pedidos.find({'cliente_id': oid}))
-```
-
-6) Boas práticas
-
-- Trate exceções ao converter `ObjectId` e valide inputs.
-- Converta tipos antes de enviar para o banco (ex.: `Decimal128` para valores monetários).
-- Mantenha a lógica de acesso ao banco separada das rotas/controllers.
-- Documente expectativas de tipos e formatos nos métodos do modelo.
-
-Boa prática: nunca comitem credenciais reais no repositório. O `.env` do repositório contém apenas exemplos.
+Acesse `http://127.0.0.1:5000`.

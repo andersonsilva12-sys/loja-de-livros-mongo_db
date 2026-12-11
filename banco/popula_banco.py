@@ -1,51 +1,74 @@
 import json
-from pymongo import MongoClient
-from bson.decimal128 import Decimal128
-from decimal import Decimal
 import os
+import sys
 from datetime import datetime
+from decimal import Decimal
 from pathlib import Path
+
+from bson.decimal128 import Decimal128
 from dotenv import load_dotenv
+from pymongo import MongoClient
 
-load_dotenv()
 
-json_path = Path(__file__).resolve().parent / "livros.json"
-with open(json_path, "r", encoding="utf-8") as file:
-    livros = json.load(file)
-
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
 MONGO_URI = os.getenv("MONGO_URI")
-if not MONGO_URI:
-    raise ValueError("Variável de ambiente MONGO_URI não encontrada!")
 
-client = MongoClient(MONGO_URI)
-db = client.livraria
-livros_collection = db.livros
 
 def parse_date(date_str):
     try:
         return datetime.strptime(date_str, "%Y-%m-%d")
-    except Exception:
+    except (TypeError, ValueError):
         return None
 
-# Evita duplicação ao repopular: limpa a coleção e recarrega a base.
-livros_collection.delete_many({})
 
-for livro in livros:
-    livro_doc = {
-        "id": livro["id"],
-        "titulo": livro["titulo"],
-        "preco": Decimal128(Decimal(str(livro["preco"]))),  # Conversão para Decimal128
-        "categoria": livro["categoria"],
-        "tags": livro["tags"],
-        "autores": livro["autores"],
-        "mais_recente_edicao": livro.get("mais_recente_edicao", False),
-        "data_publicacao": parse_date(livro["data_publicacao"]),
-        "editora": livro["editora"],
-        "descricao": livro["descricao"],
-        "isbn": livro["isbn"],
-        "estoque": livro["estoque"]
-    }
-    livros_collection.insert_one(livro_doc)
+def main():
+    if not MONGO_URI or "<usuario>" in MONGO_URI:
+        print("Erro: configure MONGO_URI no arquivo .env.")
+        return 1
+    json_path = Path(__file__).resolve().parent / "livros.json"
+    with json_path.open("r", encoding="utf-8") as file:
+        livros = json.load(file)
 
-client.close()
-print("Banco de dados populado com sucesso!")
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
+    try:
+        client.admin.command("ping")
+        collection = client.livraria.livros
+        inseridos = atualizados = 0
+        for livro in livros:
+            autores = livro.get("autores") or []
+            documento = {
+                "id": livro["id"],
+                "titulo": livro["titulo"],
+                "preco": Decimal128(Decimal(str(livro["preco"]))),
+                "categoria": livro["categoria"],
+                "tags": livro["tags"],
+                "autores": autores,
+                "mais_recente_edicao": livro.get("mais_recente_edicao", False),
+                "numero_autores": len(autores),
+                "data_publicacao": parse_date(livro["data_publicacao"]),
+                "editora": livro["editora"],
+                "descricao": livro["descricao"],
+                "isbn": livro["isbn"],
+                "estoque": int(livro["estoque"]),
+            }
+            resultado = collection.update_one(
+                {"isbn": livro["isbn"]},
+                {"$set": documento},
+                upsert=True,
+            )
+            if resultado.upserted_id is not None:
+                inseridos += 1
+            elif resultado.modified_count:
+                atualizados += 1
+        print(f"Banco populado sem apagar dados existentes: {inseridos} inseridos, {atualizados} atualizados.")
+        return 0
+    except Exception as exc:
+        print(f"Erro ao popular o banco: {exc}")
+        return 1
+    finally:
+        client.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

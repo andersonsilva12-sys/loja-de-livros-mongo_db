@@ -25,6 +25,7 @@
                 <a href="{{ url_for('sobre') }}" class="hover:text-orange-200">Sobre</a>
                 <a href="{{ url_for('faq') }}" class="hover:text-orange-200">FAQ</a>
                 <a href="{{ url_for('contato') }}" class="hover:text-orange-200">Contato</a>
+                <a href="{{ url_for('ver_carrinho') }}" class="hover:text-orange-200">Carrinho</a>
                 {% if session.get('user_id') %}
                     <a href="{{ url_for('minha_conta') }}" class="hover:text-orange-200">Minha Conta</a>
                     <a href="{{ url_for('logout') }}" class="hover:text-orange-200">Sair</a>

@@ -26,7 +26,7 @@
         <div class="p-4 flex flex-col gap-2 bg-gray-100 dark:bg-gray-800">
             <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-0">{{ livro.titulo }}</h2>
             <div class="text-orange-700 dark:text-orange-300 text-sm mb-1">{{ livro.autores | join(', ') }}</div>
-            <div class="text-orange-600 dark:text-orange-400 font-bold text-lg mb-2">R$ {{ livro.preco.to_decimal() if livro.preco else '---' }}</div>
+            <div class="text-orange-600 dark:text-orange-400 font-bold text-lg mb-2">R$ {{ formatar_preco(livro.preco) if livro.preco else '---' }}</div>
             <div class="text-gray-700 dark:text-gray-300 text-sm leading-relaxed mb-2">
                 <span class="block"><strong>Categoria:</strong> {{ livro.categoria }}</span>
                 <span class="block"><strong>Editora:</strong> {{ livro.editora }}</span>

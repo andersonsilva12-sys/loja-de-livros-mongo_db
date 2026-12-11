@@ -1,23 +1,47 @@
-from pymongo import MongoClient
-from bson.objectid import ObjectId
+from decimal import Decimal, InvalidOperation
 import os
 
-# Configuração da conexão com o MongoDB Atlas
+import bcrypt
+from bson.decimal128 import Decimal128
+from bson.errors import InvalidId
+from bson.objectid import ObjectId
+from dotenv import load_dotenv
+from pymongo import MongoClient
+
+
+load_dotenv()
 MONGO_URI = os.environ.get("MONGO_URI")
 client = None
 db = None
-try:
-    if not MONGO_URI:
-        raise ValueError("MONGO_URI não definida")
-    client = MongoClient(MONGO_URI)
-    db = client.livraria  # nome do banco de dados
-except Exception as e:
-    print(f"Erro ao conectar ao MongoDB: {e}")
 
-# Coleções
-livros = db.livros
-usuarios = db.usuarios
-pedidos = db.pedidos
+if MONGO_URI:
+    try:
+        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=5000)
+        db = client.livraria
+    except Exception as exc:
+        print(f"Erro ao configurar a conexao com MongoDB: {exc}")
+
+livros = db.livros if db is not None else None
+usuarios = db.usuarios if db is not None else None
+pedidos = db.pedidos if db is not None else None
+
+
+def _to_objectid(value):
+    if isinstance(value, ObjectId):
+        return value
+    try:
+        return ObjectId(str(value)) if value else None
+    except (InvalidId, TypeError, ValueError):
+        return None
+
+
+def _to_decimal128(value):
+    if isinstance(value, Decimal128):
+        return value
+    try:
+        return Decimal128(Decimal(str(value)))
+    except (InvalidOperation, TypeError, ValueError):
+        return Decimal128(Decimal("0"))
 
 
 class Livro:
@@ -52,101 +76,99 @@ class Livro:
         self.imagem_capa = imagem_capa
 
     def salvar(self):
-        """
-        Salvar o livro no banco de dados.
-
-        Entrada:
-        - usa os atributos do objeto (`self`) para construir o documento do livro
-
-        Saída:
-        - retorna o `_id` do documento inserido (ObjectId) em caso de sucesso
-        - ou lança/propaga exceção em caso de erro
-        """
-        pass
+        if livros is None:
+            raise RuntimeError("MONGO_URI nao configurada")
+        documento = {
+            "titulo": self.titulo,
+            "preco": _to_decimal128(self.preco),
+            "categoria": self.categoria,
+            "tags": list(self.tags or []),
+            "autores": list(self.autores or []),
+            "mais_recente_edicao": bool(self.mais_recente_edicao),
+            "numero_autores": self.numero_autores or len(list(self.autores or [])),
+            "data_publicacao": self.data_publicacao,
+            "editora": self.editora,
+            "descricao": self.descricao,
+            "isbn": self.isbn,
+            "estoque": int(self.estoque or 0),
+            "imagem_capa": getattr(self, "imagem_capa", None),
+        }
+        id_existente = getattr(self, "_id", None)
+        if id_existente:
+            oid = _to_objectid(id_existente)
+            if oid is None:
+                return None
+            result = livros.replace_one({"_id": oid}, documento, upsert=False)
+            return oid if result.matched_count or result.upserted_id else None
+        result = livros.insert_one(documento)
+        self._id = result.inserted_id
+        return result.inserted_id
 
     @staticmethod
     def buscar_por_id(id_livro):
-        """
-        Buscar um livro pelo seu ID.
-
-        Entrada:
-        - `id_livro`: string (hex) ou `ObjectId` representando o `_id` do documento
-
-        Saída:
-        - dicionário com os dados do livro, ou `None` se não encontrado
-
-        Orientações:
-        - Converter `id_livro` para `ObjectId` quando necessário.
-        - Utilizar `db.livros.find_one({"_id": ObjectId(id_livro)})`.
-        - Tratar possíveis exceções de conversão/consulta.
-        """
-        pass
+        if livros is None:
+            return None
+        oid = _to_objectid(id_livro)
+        if oid is None:
+            return None
+        try:
+            return livros.find_one({"_id": oid})
+        except Exception:
+            return None
 
     @staticmethod
     def buscar_todos():
-        """
-        Retornar todos os livros.
-
-        Entrada: nenhuma
-
-        Saída:
-        - lista de documentos (cada item é um dicionário representando um livro)
-
-        Orientações:
-        - Usar `livros.find()` e converter o cursor em lista.
-        """
-        pass
+        if livros is None:
+            return []
+        try:
+            return list(livros.find())
+        except Exception:
+            return []
 
     @staticmethod
     def buscar_livros(filtros=None, pagina=1, por_pagina=12):
-        """
-        Buscar livros aplicando filtros e paginação.
-
-        Entrada:
-        - `filtros`: dicionário de filtros MongoDB (opcional)
-        - `pagina`: número da página (inteiro, 1-based)
-        - `por_pagina`: número de itens por página (inteiro)
-
-        Saída:
-        - tupla `(resultado, total)` onde `resultado` é a lista de documentos da página e `total` é o número total de documentos que satisfazem os filtros
-
-        Orientações:
-        - Calcular `skip = (pagina - 1) * por_pagina`.
-        - Aplicar `.find(filtros).sort(...).skip(skip).limit(por_pagina)` para paginação.
-        - Usar `count_documents(filtros)` para obter o total.
-        - Validar os parâmetros de entrada (p.ex. pagina >= 1).
-        """
-        pass
+        if livros is None:
+            return [], 0
+        try:
+            pagina = max(int(pagina), 1)
+            por_pagina = max(int(por_pagina), 1)
+        except (TypeError, ValueError):
+            pagina, por_pagina = 1, 12
+        consulta = filtros if isinstance(filtros, dict) else {}
+        try:
+            total = livros.count_documents(consulta)
+            resultado = list(
+                livros.find(consulta)
+                .sort("titulo", 1)
+                .skip((pagina - 1) * por_pagina)
+                .limit(por_pagina)
+            )
+            return resultado, total
+        except Exception:
+            return [], 0
 
     @staticmethod
     def categorias_disponiveis():
-        """
-        Retornar a lista de categorias distintas existentes nos documentos.
-
-        Entrada: nenhuma
-
-        Saída:
-        - lista de strings com categorias
-
-        Orientações:
-        - Utilizar `db.livros.distinct("categoria")`.
-        """
-        pass
+        if livros is None:
+            return []
+        try:
+            return sorted([c for c in livros.distinct("categoria") if c])
+        except Exception:
+            return []
 
     @staticmethod
     def tags_disponiveis():
-        """
-        Retornar tags distintas (assumindo que `tags` é uma lista em cada documento).
-
-        Entrada: nenhuma
-
-        Saída:
-        - lista de strings com tags únicas
-
-        Orientações:
-        - Utilizar um pipeline de agregação com `$unwind` em `tags` seguido de `$group` para obter valores distintos.
-        """
-        pass
+        if livros is None:
+            return []
+        try:
+            pipeline = [
+                {"$unwind": "$tags"},
+                {"$group": {"_id": "$tags"}},
+                {"$sort": {"_id": 1}},
+            ]
+            return [item["_id"] for item in livros.aggregate(pipeline) if item.get("_id")]
+        except Exception:
+            return []
 
 
 class Usuario:
@@ -156,43 +178,41 @@ class Usuario:
         self.senha = senha  # Importante: criptografar antes de salvar!
 
     def salvar(self):
-        """
-        Salvar o usuário no banco de dados.
-
-        Entrada:
-        - usa os atributos do objeto (`self`) para construir o documento do usuário
-
-        Saída:
-        - retorna o `_id` do documento inserido (ObjectId) em caso de sucesso
-        - ou lança/propaga exceção em caso de erro
-        """
-        pass
+        if usuarios is None:
+            raise RuntimeError("MONGO_URI nao configurada")
+        email = str(self.email).strip().lower()
+        if usuarios.find_one({"email": email}):
+            return None
+        documento = {
+            "nome": str(self.nome).strip(),
+            "email": email,
+            "senha": bcrypt.hashpw(str(self.senha).encode("utf-8"), bcrypt.gensalt()).decode("utf-8"),
+        }
+        try:
+            return usuarios.insert_one(documento).inserted_id
+        except Exception:
+            raise
 
     @staticmethod
     def buscar_por_email(email):
-        """
-        Buscar usuário por email.
-
-        Entrada:
-        - `email`: string
-
-        Saída:
-        - dicionário com os dados do usuário ou `None` se não encontrado
-        """
-        pass
+        if usuarios is None or not email:
+            return None
+        try:
+            return usuarios.find_one({"email": str(email).strip().lower()})
+        except Exception:
+            return None
 
     @staticmethod
     def buscar_por_id(id_usuario):
-        """
-        Buscar usuário por ID.
-
-        Entrada:
-        - `id_usuario`: string (hex) ou `ObjectId`
-
-        Saída:
-        - dicionário com os dados do usuário ou `None` se não encontrado
-        """
-        pass
+        if usuarios is None:
+            return None
+        oid = _to_objectid(id_usuario)
+        if oid is None:
+            return None
+        try:
+            return usuarios.find_one({"_id": oid})
+        except Exception:
+            return None
 
 
 class Pedido:
@@ -204,40 +224,48 @@ class Pedido:
         self.status = status
 
     def salvar(self):
-        """
-        Salvar o pedido no banco de dados.
-
-        Entrada:
-        - usa os atributos do objeto (`self`) para construir o documento do pedido
-
-        Saída:
-        - retorna o `_id` do documento inserido (ObjectId) em caso de sucesso
-        - ou lança/propaga exceção em caso de erro
-        """
-        pass
+        if pedidos is None:
+            raise RuntimeError("MONGO_URI nao configurada")
+        oid_usuario = _to_objectid(self.id_usuario)
+        if oid_usuario is None:
+            return None
+        itens = []
+        for item in self.livros:
+            itens.append({
+                "id_livro": _to_objectid(item.get("id_livro")),
+                "titulo": item.get("titulo", ""),
+                "quantidade": int(item.get("quantidade", 1)),
+                "preco": _to_decimal128(item.get("preco", 0)),
+            })
+        documento = {
+            "id_usuario": oid_usuario,
+            "livros": itens,
+            "data": self.data,
+            "total": _to_decimal128(self.total),
+            "status": self.status,
+        }
+        return pedidos.insert_one(documento).inserted_id
 
     @staticmethod
     def buscar_por_usuario(id_usuario):
-        """
-        Buscar pedidos de um usuário.
-
-        Entrada:
-        - `id_usuario`: string (hex) ou `ObjectId`
-
-        Saída:
-        - lista de documentos (pedidos) pertencentes ao usuário
-        """
-        pass
+        if pedidos is None:
+            return []
+        oid = _to_objectid(id_usuario)
+        if oid is None:
+            return []
+        try:
+            return list(pedidos.find({"id_usuario": oid}).sort("data", -1))
+        except Exception:
+            return []
 
     @staticmethod
     def buscar_por_id(id_pedido):
-        """
-        Buscar pedido por ID.
-
-        Entrada:
-        - `id_pedido`: string (hex) ou `ObjectId`
-
-        Saída:
-        - dicionário com os dados do pedido ou `None` se não encontrado
-        """
-        pass
+        if pedidos is None:
+            return None
+        oid = _to_objectid(id_pedido)
+        if oid is None:
+            return None
+        try:
+            return pedidos.find_one({"_id": oid})
+        except Exception:
+            return None
